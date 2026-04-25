@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zabbix Mastery : Guide Complet SOC</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary: #050a0f;
+  --bg-secondary: #0a1520;
+  --bg-tertiary: #0d1e2e;
+  --bg-card: #0f2035;
+  --bg-terminal: #030810;
+  --accent-cyan: #00d4ff;
+  --accent-green: #00ff88;
+  --accent-orange: #ff6b35;
+  --accent-red: #ff3366;
+  --accent-purple: #b347ff;
+  --accent-yellow: #ffd700;
+  --text-primary: #e0f0ff;
+  --text-secondary: #7aa5c0;
+  --text-muted: #3a6080;
+  --border-dim: #0d2a40;
+  --border-glow: #00d4ff33;
+  --var-yellow: #FFD700;
+  --var-green: #00FF88;
+  --var-blue: #00BFFF;
+  --grid-line: #0a1e30;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'JetBrains Mono', monospace;
+  overflow-x: hidden;
+  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,212,255,0.015) 2px, rgba(0,212,255,0.015) 4px);
+  pointer-events: none;
+  z-index: 9999;
+}
+#progress-bar-container { position: fixed; top: 0; left: 0; right: 0; height: 3px; background: var(--bg-terminal); z-index: 1001; }
+#progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-cyan), var(--accent-green)); transition: width 0.5s ease; box-shadow: 0 0 10px var(--accent-cyan); }
+nav {
+  position: fixed; top: 3px; left: 0; right: 0;
+  background: rgba(5,10,15,0.97); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-dim);
+  padding: 0 1.5rem; height: 56px;
+  display: flex; align-items: center; justify-content: space-between; z-index: 900;
+}
+.nav-brand { display: flex; align-items: center; gap: 0.6rem; font-family: 'Orbitron', sans-serif; font-size: 0.8rem; font-weight: 700; color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 2px; }
+.nav-brand span { color: var(--accent-red); }
+.nav-steps { display: flex; gap: 0.3rem; }
+.nav-step { padding: 0.3rem 0.7rem; border: 1px solid var(--border-dim); border-radius: 4px; font-size: 0.62rem; color: var(--text-muted); cursor: pointer; transition: all 0.2s; white-space: nowrap; text-decoration: none; }
+.nav-step:hover, .nav-step.active { border-color: var(--accent-cyan); color: var(--accent-cyan); background: rgba(0,212,255,0.08); }
+.nav-step.done { border-color: var(--accent-green); color: var(--accent-green); background: rgba(0,255,136,0.05); }
+.progress-text { font-size: 0.65rem; color: var(--text-secondary); }
+
+.section { max-width: 1100px; margin: 0 auto; padding: 5rem 2rem 2rem; }
+.section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; }
+.section-num { font-family: 'Orbitron', sans-serif; font-size: 0.65rem; color: var(--accent-cyan); letter-spacing: 3px; opacity: 0.7; white-space: nowrap; }
+.section-line { flex: 1; height: 1px; background: linear-gradient(90deg, var(--border-glow), transparent); }
+.section-title { font-family: 'Orbitron', sans-serif; font-size: 1.6rem; font-weight: 900; color: var(--text-primary); margin-bottom: 0.5rem; }
+.section-subtitle { color: var(--text-secondary); font-size: 0.82rem; line-height: 1.7; margin-bottom: 2rem; }
+section { scroll-margin-top: 70px; }
+
+/* HERO */
+#hero { padding: 5rem 2rem 3rem; text-align: center; position: relative; }
+.hero-badge { display: inline-block; padding: 0.4rem 1.2rem; border: 1px solid var(--accent-red); border-radius: 50px; font-size: 0.65rem; color: var(--accent-red); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 1.5rem; animation: pulse-border 2s infinite; }
+@keyframes pulse-border { 0%,100% { box-shadow: 0 0 0 0 rgba(255,51,102,0.4); } 50% { box-shadow: 0 0 0 8px rgba(255,51,102,0); } }
+.hero-title { font-family: 'Orbitron', sans-serif; font-size: clamp(1.8rem, 5vw, 3.5rem); font-weight: 900; line-height: 1.1; margin-bottom: 1rem; }
+.hero-title .t1 { color: var(--text-primary); }
+.hero-title .t2 { color: var(--accent-cyan); text-shadow: 0 0 30px rgba(0,212,255,0.5); }
+.hero-desc { color: var(--text-secondary); font-size: 0.88rem; line-height: 1.8; max-width: 700px; margin: 0 auto 2.5rem; }
+.hero-stats { display: flex; justify-content: center; gap: 3rem; margin-bottom: 2rem; }
+.hero-stat { text-align: center; }
+.hero-stat .val { font-family: 'Orbitron', sans-serif; font-size: 2rem; font-weight: 900; color: var(--accent-cyan); }
+.hero-stat .lbl { font-size: 0.65rem; color: var(--text-muted); letter-spacing: 2px; }
+
+/* ROADMAP */
+.roadmap { display: flex; gap: 0; max-width: 1100px; margin: 0 auto 3rem; padding: 0 2rem; overflow-x: auto; }
+.roadmap-item { flex: 1; min-width: 120px; padding: 1rem; border-top: 2px solid var(--border-dim); position: relative; cursor: pointer; transition: all 0.2s; }
+.roadmap-item:hover { border-top-color: var(--accent-cyan); }
+.roadmap-item.active { border-top-color: var(--accent-cyan); }
+.roadmap-item.done { border-top-color: var(--accent-green); }
+.roadmap-item .ri-num { font-family: 'Orbitron', sans-serif; font-size: 0.6rem; color: var(--text-muted); margin-bottom: 0.3rem; }
+.roadmap-item .ri-title { font-size: 0.72rem; color: var(--text-secondary); font-weight: 600; }
+.roadmap-item.done .ri-title { color: var(--accent-green); }
+.roadmap-item.active .ri-title { color: var(--accent-cyan); }
+
+/* CARDS & TERMINAL */
+.card { background: var(--bg-card); border: 1px solid var(--border-dim); border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; }
+.card:hover { border-color: var(--border-glow); }
+.terminal-block {
+  background: var(--bg-terminal); border: 1px solid #0d2a40;
+  border-radius: 8px; overflow: hidden; margin: 1rem 0;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+}
+.terminal-header { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 1rem; background: #070f1a; border-bottom: 1px solid #0d2a40; }
+.terminal-dots { display: flex; gap: 6px; }
+.terminal-dots span { width: 10px; height: 10px; border-radius: 50%; }
+.dot-red { background: #ff5f57; }
+.dot-yellow { background: #ffbd2e; }
+.dot-green-dot { background: #28c840; }
+.terminal-title { font-size: 0.65rem; color: var(--text-muted); }
+.copy-btn { background: none; border: 1px solid var(--text-muted); border-radius: 4px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; padding: 0.2rem 0.6rem; cursor: pointer; transition: all 0.2s; }
+.copy-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+.copy-btn.copied { border-color: var(--accent-green); color: var(--accent-green); }
+.terminal-body { padding: 1.2rem 1.5rem; font-size: 0.8rem; line-height: 2; overflow-x: auto; }
+.cmd-line { display: flex; gap: 0.5rem; margin-bottom: 0.2rem; }
+.prompt { color: var(--accent-green); opacity: 0.7; flex-shrink: 0; }
+.cmd { color: #e0f0ff; }
+.v-yellow { color: var(--var-yellow); font-style: italic; }
+.v-green { color: var(--var-green); }
+.v-blue { color: var(--var-blue); }
+.v-orange { color: var(--accent-orange); }
+.v-red { color: var(--accent-red); }
+.v-purple { color: var(--accent-purple); }
+.cmd-comment { color: var(--text-muted); font-size: 0.72rem; margin-left: 1rem; }
+
+/* UNDER THE HOOD */
+.hood-info { margin: 0.75rem 0; padding: 0.75rem 1rem; background: rgba(0,212,255,0.04); border-left: 2px solid var(--accent-cyan); border-radius: 0 4px 4px 0; font-size: 0.75rem; color: var(--text-secondary); line-height: 1.6; }
+.hood-info.warn { border-left-color: var(--accent-red); background: rgba(255,51,102,0.04); }
+.hood-info.tip { border-left-color: var(--accent-green); background: rgba(0,255,136,0.04); }
+.hood-label { font-size: 0.6rem; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 0.3rem; }
+.hood-label.info-lbl { color: var(--accent-cyan); }
+.hood-label.warn-lbl { color: var(--accent-red); }
+.hood-label.tip-lbl { color: var(--accent-green); }
+
+/* STEP BLOCKS */
+.step-block { margin-bottom: 2rem; }
+.step-tag { display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(0,212,255,0.08); border: 1px solid rgba(0,212,255,0.2); border-radius: 4px; padding: 0.3rem 0.8rem; margin-bottom: 0.8rem; }
+.step-tag .stag-letter { font-family: 'Orbitron', sans-serif; font-size: 0.75rem; font-weight: 700; color: var(--accent-cyan); }
+.step-tag .stag-name { font-size: 0.72rem; color: var(--text-secondary); }
+
+/* CHECKLIST */
+.checklist { display: flex; flex-direction: column; gap: 0.5rem; margin: 1.5rem 0; }
+.check-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; background: var(--bg-secondary); border: 1px solid var(--border-dim); border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+.check-item:hover { border-color: var(--border-glow); }
+.check-item.checked { border-color: rgba(0,255,136,0.3); background: rgba(0,255,136,0.05); }
+.check-box { width: 18px; height: 18px; border: 2px solid var(--text-muted); border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s; }
+.check-item.checked .check-box { border-color: var(--accent-green); background: var(--accent-green); }
+.check-box::after { content: '✓'; font-size: 11px; color: #050a0f; opacity: 0; transition: opacity 0.2s; }
+.check-item.checked .check-box::after { opacity: 1; }
+.check-text { font-size: 0.78rem; color: var(--text-secondary); }
+.check-item.checked .check-text { color: var(--accent-green); text-decoration: line-through; opacity: 0.7; }
+
+/* INTERFACE SCREENSHOT */
+.screenshot-container { border: 1px solid var(--border-dim); border-radius: 8px; overflow: hidden; margin: 1.5rem 0; box-shadow: 0 8px 40px rgba(0,0,0,0.7); position: relative; }
+.screenshot-bar { background: #070f1a; border-bottom: 1px solid #0d2a40; padding: 0.5rem 1rem; display: flex; align-items: center; gap: 0.8rem; }
+.screenshot-bar .sb-dots { display: flex; gap: 5px; }
+.screenshot-bar .sb-dots span { width: 9px; height: 9px; border-radius: 50%; }
+.screenshot-bar .sb-url { flex: 1; background: rgba(255,255,255,0.04); border: 1px solid var(--border-dim); border-radius: 4px; padding: 0.2rem 0.8rem; font-size: 0.65rem; color: var(--text-muted); }
+.screenshot-img { width: 100%; display: block; }
+.screenshot-annotation { position: absolute; }
+
+/* ANNOTATED ARROWS */
+.annot-box { background: rgba(255,51,102,0.9); color: #fff; font-size: 0.65rem; padding: 0.25rem 0.6rem; border-radius: 4px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+
+/* GRID LAYOUT */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+@media (max-width: 768px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } .nav-steps { display: none; } .hero-stats { gap: 1.5rem; } }
+
+/* INTERFACE GUIDE CARDS */
+.iface-card { background: var(--bg-secondary); border: 1px solid var(--border-dim); border-radius: 8px; padding: 1.2rem; transition: all 0.2s; }
+.iface-card:hover { border-color: var(--border-glow); transform: translateY(-2px); }
+.iface-icon { font-size: 1.8rem; margin-bottom: 0.8rem; }
+.iface-name { font-family: 'Orbitron', sans-serif; font-size: 0.7rem; font-weight: 700; color: var(--accent-cyan); margin-bottom: 0.5rem; letter-spacing: 1px; }
+.iface-desc { font-size: 0.73rem; color: var(--text-secondary); line-height: 1.6; }
+
+/* CLICK GUIDE */
+.click-guide { counter-reset: steps; }
+.click-step { display: flex; gap: 1rem; padding: 1rem; border-left: 2px solid var(--border-dim); margin-left: 1rem; position: relative; padding-bottom: 1.5rem; }
+.click-step::before { counter-increment: steps; content: counter(steps); position: absolute; left: -15px; top: 0; width: 28px; height: 28px; background: var(--bg-card); border: 2px solid var(--accent-cyan); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-family: 'Orbitron', sans-serif; color: var(--accent-cyan); font-weight: 700; }
+.click-step:last-child { border-left-color: transparent; }
+.click-content { flex: 1; }
+.click-action { font-size: 0.8rem; color: var(--text-primary); font-weight: 600; margin-bottom: 0.3rem; }
+.click-detail { font-size: 0.73rem; color: var(--text-secondary); line-height: 1.6; }
+.click-highlight { display: inline; background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.2); border-radius: 3px; padding: 0.1rem 0.4rem; color: var(--accent-cyan); font-size: 0.72rem; }
+
+/* TABLE */
+table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+th { background: rgba(0,212,255,0.08); color: var(--accent-cyan); padding: 0.8rem 1rem; text-align: left; font-size: 0.65rem; letter-spacing: 2px; text-transform: uppercase; border: 1px solid var(--border-dim); }
+td { padding: 0.75rem 1rem; border: 1px solid var(--border-dim); color: var(--text-secondary); vertical-align: top; line-height: 1.5; }
+tr:hover td { background: rgba(0,212,255,0.02); }
+.sev-critical { color: var(--accent-red); font-weight: 700; }
+.sev-high { color: var(--accent-orange); font-weight: 700; }
+.sev-medium { color: var(--accent-yellow); }
+.sev-info { color: var(--accent-cyan); }
+
+/* ALERT WORKFLOW */
+.alert-flow { display: flex; flex-direction: column; gap: 0; }
+.alert-flow-item { display: flex; gap: 1rem; padding: 1rem 1rem 0; }
+.alert-flow-item:last-child { padding-bottom: 1rem; }
+.aflow-num { width: 32px; height: 32px; border-radius: 50%; background: var(--bg-card); border: 2px solid var(--accent-orange); display: flex; align-items: center; justify-content: center; font-family: 'Orbitron', sans-serif; font-size: 0.7rem; color: var(--accent-orange); flex-shrink: 0; }
+.aflow-connector { width: 2px; height: 20px; background: var(--border-dim); margin: 0 0 0 15px; }
+.aflow-content h4 { font-size: 0.78rem; color: var(--text-primary); margin-bottom: 0.3rem; }
+.aflow-content p { font-size: 0.72rem; color: var(--text-secondary); line-height: 1.6; }
+
+/* DNS SECTION */
+.dns-scenario { background: linear-gradient(135deg, rgba(255,51,102,0.08), rgba(255,107,53,0.05)); border: 1px solid rgba(255,51,102,0.3); border-radius: 8px; padding: 1.5rem; margin-bottom: 2rem; }
+.dns-badge { display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(255,51,102,0.15); border: 1px solid rgba(255,51,102,0.4); border-radius: 4px; padding: 0.3rem 0.8rem; font-size: 0.65rem; color: var(--accent-red); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 1rem; }
+
+/* TROUBLESHOOT TABLE */
+.trouble-row td:first-child { color: var(--accent-red); font-weight: 600; }
+.trouble-row td:nth-child(2) { color: var(--accent-orange); }
+.trouble-row td:nth-child(3) { color: var(--accent-green); font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; }
+
+/* SECTION DIVIDER */
+.section-divider { height: 1px; background: linear-gradient(90deg, transparent, var(--border-dim), transparent); max-width: 1100px; margin: 1rem auto; }
+
+/* INFO PANELS */
+.info-panel { display: flex; gap: 1rem; padding: 1rem; background: rgba(0,212,255,0.04); border: 1px solid rgba(0,212,255,0.15); border-radius: 8px; margin: 1rem 0; }
+.info-panel .ip-icon { font-size: 1.5rem; flex-shrink: 0; }
+.info-panel .ip-content h4 { font-size: 0.78rem; color: var(--accent-cyan); margin-bottom: 0.3rem; }
+.info-panel .ip-content p { font-size: 0.73rem; color: var(--text-secondary); line-height: 1.6; }
+.info-panel.warn-panel { background: rgba(255,51,102,0.04); border-color: rgba(255,51,102,0.2); }
+.info-panel.warn-panel h4 { color: var(--accent-red); }
+.info-panel.ok-panel { background: rgba(0,255,136,0.04); border-color: rgba(0,255,136,0.2); }
+.info-panel.ok-panel h4 { color: var(--accent-green); }
+
+/* TABS */
+.tab-bar { display: flex; gap: 0; border-bottom: 1px solid var(--border-dim); margin-bottom: 1.5rem; }
+.tab-btn { padding: 0.6rem 1.2rem; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--text-muted); background: none; border: none; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; }
+.tab-btn:hover { color: var(--text-secondary); }
+.tab-btn.active { color: var(--accent-cyan); border-bottom-color: var(--accent-cyan); }
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+/* HOST FORM DEMO */
+.form-demo { background: #070f1a; border: 1px solid var(--border-dim); border-radius: 8px; padding: 1.5rem; }
+.form-demo label { display: block; font-size: 0.65rem; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 0.3rem; margin-top: 1rem; }
+.form-demo label:first-child { margin-top: 0; }
+.form-demo input, .form-demo select { width: 100%; background: rgba(255,255,255,0.04); border: 1px solid var(--border-dim); border-radius: 4px; padding: 0.5rem 0.8rem; color: var(--text-primary); font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
+.form-demo .form-hint { font-size: 0.65rem; color: var(--accent-cyan); margin-top: 0.2rem; }
+.form-demo .field-group { display: flex; gap: 0.5rem; }
+.btn-primary { background: linear-gradient(135deg, rgba(0,212,255,0.2), rgba(0,255,136,0.1)); border: 1px solid var(--accent-cyan); border-radius: 6px; color: var(--accent-cyan); font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; padding: 0.6rem 1.5rem; cursor: pointer; transition: all 0.2s; margin-top: 1rem; }
+.btn-primary:hover { background: rgba(0,212,255,0.2); box-shadow: 0 0 20px rgba(0,212,255,0.2); }
+.btn-danger { border-color: var(--accent-red); color: var(--accent-red); background: rgba(255,51,102,0.1); }
+.btn-danger:hover { background: rgba(255,51,102,0.2); }
+
+/* ZABBIX COMPONENTS OVERVIEW */
+.component-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.component-item { display: flex; align-items: flex-start; gap: 1rem; padding: 0.8rem 1rem; background: var(--bg-secondary); border: 1px solid var(--border-dim); border-radius: 6px; }
+.comp-icon { font-size: 1.3rem; flex-shrink: 0; }
+.comp-name { font-size: 0.75rem; color: var(--accent-cyan); font-weight: 700; margin-bottom: 0.2rem; }
+.comp-desc { font-size: 0.7rem; color: var(--text-secondary); line-height: 1.5; }
+
+/* LIVE SIMULATION */
+.sim-terminal { background: var(--bg-terminal); border: 1px solid var(--border-dim); border-radius: 8px; padding: 1rem 1.5rem; font-size: 0.8rem; line-height: 1.8; min-height: 200px; }
+.sim-output { color: #aaa; }
+.sim-output .ok { color: var(--accent-green); }
+.sim-output .err { color: var(--accent-red); }
+.sim-output .info { color: var(--accent-cyan); }
+.sim-output .warn { color: var(--accent-yellow); }
+.dash-widget { background: var(--bg-secondary); border: 1px solid var(--border-dim); border-radius: 8px; padding: 1rem; }
+.dash-widget-title { font-size: 0.65rem; letter-spacing: 2px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.8rem; }
+.prob-item { display: flex; align-items: center; gap: 0.8rem; padding: 0.5rem 0.8rem; border-radius: 4px; margin-bottom: 0.4rem; font-size: 0.73rem; border: 1px solid transparent; transition: all 0.5s; }
+.sev-badge { font-size: 0.6rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 3px; flex-shrink: 0; }
+.sev-ok { background: rgba(0,255,136,0.15); color: var(--accent-green); }
+.sev-crit { background: rgba(255,51,102,0.15); color: var(--accent-red); }
+.sev-high-badge { background: rgba(255,107,53,0.15); color: var(--accent-orange); }
+.sim-btn { background: rgba(255,107,53,0.1); border: 1px solid var(--accent-orange); border-radius: 6px; color: var(--accent-orange); font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; padding: 0.5rem 1.2rem; cursor: pointer; transition: all 0.2s; }
+.sim-btn:hover { background: rgba(255,107,53,0.2); }
+.restore-btn { background: rgba(0,255,136,0.1); border: 1px solid var(--accent-green); border-radius: 6px; color: var(--accent-green); font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; padding: 0.5rem 1.2rem; cursor: pointer; transition: all 0.2s; display: none; }
+.restore-btn:hover { background: rgba(0,255,136,0.2); }
+.sim-btns { display: flex; gap: 0.8rem; margin-top: 1rem; flex-wrap: wrap; }
+
+@keyframes blink { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+.alert-blink { animation: blink 1s infinite; }
+
+.tag { display: inline-block; background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.2); border-radius: 3px; padding: 0.1rem 0.5rem; font-size: 0.65rem; color: var(--accent-cyan); margin: 0.1rem; }
+.tag.green { background: rgba(0,255,136,0.1); border-color: rgba(0,255,136,0.2); color: var(--accent-green); }
+.tag.red { background: rgba(255,51,102,0.1); border-color: rgba(255,51,102,0.2); color: var(--accent-red); }
+.tag.yellow { background: rgba(255,215,0,0.1); border-color: rgba(255,215,0,0.2); color: var(--var-yellow); }
+
+.key-concept { background: linear-gradient(135deg, rgba(179,71,255,0.08), rgba(0,212,255,0.05)); border: 1px solid rgba(179,71,255,0.2); border-radius: 8px; padding: 1.2rem; margin: 1rem 0; }
+.key-concept h4 { font-family: 'Orbitron', sans-serif; font-size: 0.7rem; color: var(--accent-purple); margin-bottom: 0.5rem; }
+.key-concept p { font-size: 0.75rem; color: var(--text-secondary); line-height: 1.6; }
+
+.unlock-banner { background: linear-gradient(135deg, rgba(0,255,136,0.08), rgba(0,212,255,0.05)); border: 1px solid rgba(0,255,136,0.3); border-radius: 8px; padding: 1rem 1.5rem; margin: 1.5rem 0; display: none; text-align: center; }
+.unlock-banner.visible { display: block; animation: fadeIn 0.5s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.unlock-banner p { font-size: 0.78rem; color: var(--accent-green); }
+</style>
+</head>
+<body>
+
+<div id="progress-bar-container"><div id="progress-bar"></div></div>
+
+<nav>
+  <div class="nav-brand">⬡ <span>ZABBIX</span> MASTERY</div>
+  <div class="nav-steps">
+    <a href="#scenario" class="nav-step" data-section="scenario">01 Scénario</a>
+    <a href="#install" class="nav-step" data-section="install">02 Installation</a>
+    <a href="#interface" class="nav-step" data-section="interface">03 Interface</a>
+    <a href="#config" class="nav-step" data-section="config">04 Configuration</a>
+    <a href="#alerts" class="nav-step" data-section="alerts">05 Alertes</a>
+    <a href="#dns-tp" class="nav-step" data-section="dns-tp">06 TP DNS</a>
+    <a href="#troubleshoot" class="nav-step" data-section="troubleshoot">07 Dépannage</a>
+  </div>
+  <div class="progress-text" id="progress-text">0 / 20 complétés</div>
+</nav>
+
+<!-- HERO -->
+<section id="hero-section">
+<div id="hero">
+  <div class="hero-badge">🔴 GUIDE COMPLET SOC · ZABBIX 7.4</div>
+  <div class="hero-title">
+    <div class="t1">Maîtrisez</div>
+    <div class="t2">ZABBIX</div>
+    <div class="t1" style="font-size:0.6em;font-weight:400;color:var(--text-secondary);">De l'installation à la supervision DNS</div>
+  </div>
+  <p class="hero-desc">Un guide interactif complet pour débutants SOC. Apprenez à installer Zabbix, configurer votre environnement, ajouter des hôtes, gérer les alertes et résoudre des incidents réels.</p>
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="val">7</div><div class="lbl">Modules</div></div>
+    <div class="hero-stat"><div class="val">20</div><div class="lbl">Checkpoints</div></div>
+    <div class="hero-stat"><div class="val">7.4</div><div class="lbl">Zabbix</div></div>
+  </div>
+</div>
+<div class="roadmap">
+  <div class="roadmap-item"><div class="ri-num">01</div><div class="ri-title">Scénario Blackout</div></div>
+  <div class="roadmap-item"><div class="ri-num">02</div><div class="ri-title">Installation</div></div>
+  <div class="roadmap-item"><div class="ri-num">03</div><div class="ri-title">Interface Web</div></div>
+  <div class="roadmap-item"><div class="ri-num">04</div><div class="ri-title">Configuration</div></div>
+  <div class="roadmap-item"><div class="ri-num">05</div><div class="ri-title">Gestion Alertes</div></div>
+  <div class="roadmap-item"><div class="ri-num">06</div><div class="ri-title">TP Serveur DNS</div></div>
+  <div class="roadmap-item"><div class="ri-num">07</div><div class="ri-title">Dépannage</div></div>
+</div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- MODULE 01: SCENARIO -->
+<section id="scenario">
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">MODULE 01</span><div class="section-line"></div>
+  </div>
+  <div class="section-title">🚨 Le Scénario : Blackout Réseau</div>
+  <p class="section-subtitle">Avant de toucher une ligne de commande, comprenons POURQUOI on installe Zabbix et CE qu'il va surveiller.</p>
+
+  <div class="dns-scenario">
+    <div class="dns-badge">🔴 INCIDENT CRITIQUE — 03:47 AM</div>
+    <p style="font-size:0.82rem;color:var(--text-secondary);line-height:1.8;">
+      <strong style="color:var(--accent-red)">Situation :</strong> L'entreprise "TechCorp" reçoit des appels d'urgence. Les utilisateurs ne peuvent plus accéder aux services internes. 
+      Le serveur DNS est en panne depuis 2 heures — personne ne s'en est rendu compte. <br><br>
+      <strong style="color:var(--accent-yellow)">Votre mission :</strong> Installer Zabbix pour que cela ne se reproduise plus jamais. 
+      Chaque serveur critique doit être surveillé en temps réel. La prochaine panne sera détectée en <strong style="color:var(--accent-green)">moins de 30 secondes</strong>.
+    </p>
+  </div>
+
+  <div class="key-concept">
+    <h4>💡 Qu'est-ce que Zabbix ?</h4>
+    <p>Zabbix est une plateforme open-source de supervision réseau et systèmes. Il collecte des métriques (CPU, RAM, état des services, disponibilité réseau) depuis des agents installés sur vos serveurs, et déclenche des alertes automatiques quand quelque chose ne va pas. C'est votre tour de contrôle 24/7.</p>
+  </div>
+
+  <div class="component-list">
+    <div class="component-item">
+      <div class="comp-icon">🖥️</div>
+      <div><div class="comp-name">Zabbix Server</div><div class="comp-desc">Le cerveau central. Il collecte, stocke et analyse toutes les données. Tourne sur votre serveur Ubuntu.</div></div>
+    </div>
+    <div class="component-item">
+      <div class="comp-icon">🤖</div>
+      <div><div class="comp-name">Zabbix Agent</div><div class="comp-desc">Petit programme installé sur chaque machine surveillée. Il remonte les métriques au serveur toutes les X secondes.</div></div>
+    </div>
+    <div class="component-item">
+      <div class="comp-icon">🌐</div>
+      <div><div class="comp-name">Zabbix Frontend</div><div class="comp-desc">L'interface web (PHP/Apache) que vous ouvrez dans votre navigateur pour tout visualiser et configurer.</div></div>
+    </div>
+    <div class="component-item">
+      <div class="comp-icon">🗄️</div>
+      <div><div class="comp-name">Base de données MySQL</div><div class="comp-desc">Stocke toutes les métriques historiques, configurations, triggers et alertes. Zabbix s'appuie dessus en permanence.</div></div>
+    </div>
+  </div>
+
+  <div class="checklist">
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c0">
+      <div class="check-box"></div>
+      <div class="check-text">J'ai compris l'architecture Zabbix (Server + Agent + DB + Frontend)</div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c1">
+      <div class="check-box"></div>
+      <div class="check-text">Je comprends pourquoi on surveille les services (DNS, web, SSH...)</div>
+    </div>
+  </div>
+</div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- MODULE 02: INSTALLATION -->
+<section id="install">
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">MODULE 02</span><div class="section-line"></div>
+  </div>
+  <div class="section-title">⚙️ Installation Zéro Erreur</div>
+  <p class="section-subtitle">Ubuntu 24.04 LTS · Zabbix 7.4 · MySQL · Apache. Suivez chaque étape dans l'ordre exact.</p>
+
+  <!-- A -->
+  <div class="step-block">
+    <div class="step-tag"><span class="stag-letter">A</span><span class="stag-name">Devenir root</span></div>
+    <div class="terminal-block">
+      <div class="terminal-header"><div class="terminal-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green-dot"></span></div><div class="terminal-title">bash — ubuntu@server</div><button class="copy-btn" onclick="copyCmd(this,'sudo -s')">COPIER</button></div>
+      <div class="terminal-body">
+        <div class="cmd-line"><span class="prompt">user@server:~$</span><span class="cmd">sudo -s</span></div>
+        <div class="cmd-line"><span class="prompt">root@server:~#</span><span class="cmd" style="color:var(--text-muted)">_ </span><span style="color:var(--accent-green);font-size:0.72rem;">← Vous êtes maintenant root</span></div>
+      </div>
+    </div>
+    <div class="hood-info"><div class="hood-label info-lbl">⬡ SOUS LE CAPOT</div>Ouvre une session root persistante. Toutes les commandes suivantes s'exécuteront avec les droits administrateur, sans avoir à retaper <code>sudo</code> à chaque fois.</div>
+  </div>
+
+  <!-- B -->
+  <div class="step-block">
+    <div class="step-tag"><span class="stag-letter">B</span><span class="stag-name">Installer le dépôt Zabbix</span></div>
+    <div class="terminal-block">
+      <div class="terminal-header"><div class="terminal-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green-dot"></span></div><div class="terminal-title">root@server — Installation dépôt</div><button class="copy-btn" onclick="copyCmd(this,'wget https://repo.zabbix.com/zabbix/7.4/release/ubuntu/pool/main/z/zabbix-release/zabbix-release_latest_7.4+ubuntu24.04_all.deb\ndpkg -i zabbix-release_latest_7.4+ubuntu24.04_all.deb\napt update')">COPIER</button></div>
+      <div class="terminal-body">
+        <div class="cmd-line"><span class="prompt">#</span><span class="cmd">wget https://repo.zabbix.com/zabbix/7.4/release/ubuntu/pool/main/z/zabbix-release/zabbix-release_latest_7.4+ubuntu24.04_all.deb</span></div>
+        <div class="cmd-line"><span class="prompt">#</span><span class="cmd">dpkg -i zabbix-release_latest_7.4+ubuntu24.04_all.deb</span></div>
+        <div class="cmd-line"><span class="prompt">#</span><span class="cmd">apt update</span></div>
+      </div>
+    </div>
+    <div class="hood-info"><div class="hood-label info-lbl">⬡ SOUS LE CAPOT</div><code>wget</code> télécharge le paquet de configuration du dépôt officiel Zabbix. <code>dpkg -i</code> l'installe, ce qui ajoute l'URL du dépôt Zabbix dans apt. <code>apt update</code> rafraîchit la liste des paquets disponibles pour inclure ceux de Zabbix 7.4.</div>
+  </div>
+
+  <!-- C -->
+  <div class="step-block">
+    <div class="step-tag"><span class="stag-letter">C</span><span class="stag-name">Installer les composants Zabbix</span></div>
+    <div class="terminal-block">
+      <div class="terminal-header"><div class="terminal-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green-dot"></span></div><div class="terminal-title">root@server — Installation paquets</div><button class="copy-btn" onclick="copyCmd(this,'apt install zabbix-server-mysql zabbix-frontend-php zabbix-apache-conf zabbix-sql-scripts zabbix-agent')">COPIER</button></div>
+      <div class="terminal-body">
+        <div class="cmd-line"><span class="prompt">#</span><span class="cmd">apt install <span class="v-orange">zabbix-server-mysql</span> <span class="v-blue">zabbix-frontend-php</span> <span class="v-green">zabbix-apache-conf</span> <span class="v-purple">zabbix-sql-scripts</span> <span class="v-yellow">zabbix-agent</span></span></div>
+      </div>
+    </div>
+    <div class="hood-info"><div class="hood-label info-lbl">⬡ SOUS LE CAPOT</div>
+      <span class="v-orange">zabbix-server-mysql</span> = le cerveau central (parle à MySQL) ·
+      <span class="v-blue">zabbix-frontend-php</span> = l'interface web ·
+      <span class="v-green">zabbix-apache-conf</span> = config Apache prête ·
+      <span class="v-purple">zabbix-sql-scripts</span> = schéma de la base de données ·
+      <span class="v-yellow">zabbix-agent</span> = l'agent pour surveiller le serveur lui-même
+    </div>
+  </div>
+
+  <!-- D -->
+  <div class="step-block">
+    <div class="step-tag"><span class="stag-letter">D</span><span class="stag-name">Créer la base de données MySQL</span></div>
+    <div class="info-panel warn-panel">
+      <div class="ip-icon">🔑</div>
+      <div class="ip-content"><h4>Personnalisez ces valeurs !</h4><p>Dans les commandes ci-dessous, remplacez <span class="v-yellow">password</span> par votre mot de passe souhaité. <span class="v-green">zabbix</span> est l'utilisateur MySQL et <span class="v-blue">zabbix</span> est le nom de la base.</p></div>
+    </div>
+    <div class="terminal-block">
+      <div class="terminal-header"><div class="terminal-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green-dot"></span></div><div class="terminal-title">MySQL — Création DB</div><button class="copy-btn" onclick="copyCmd(this,'mysql -uroot -p')">COPIER</button></div>
+      <div class="terminal-body">
+        <div class="cmd-line"><span class="prompt">#</span><span class="cmd">mysql -uroot -p <span class="v-yellow">password</span></span></div>
+        <div class="cmd-line"><span class="prompt">mysql></span><span class="cmd">create database <span class="v-blue">zabbix</span> character set utf8mb4 collate utf8mb4_bin;</span></div>
+        <div class="cmd-line"><span class="prompt">mysql></span><span class="cmd">create user <span class="v-green">zabbix</span>@localhost identified by '<span class="v-yellow">password</span>';</span></div>
+        <div class="cmd-line"><span class="prompt">mysql></span><span class="cmd">grant all privileges on <span class="v-blue">zabbix</span>.* to <span class="v-green">zabbix</span>@localhost;</span></div>
+        <div class="cmd-line"><span class="prompt">mysql></span><span class="cmd">set global log_bin_trust_function_creators = 1;</span></div>
+        <div class="cmd-line"><span class="prompt">mysql></span><span class="cmd">quit;</span></div>
+      </div>
+    </div>
+    <div class="hood-info warn"><div class="hood-label warn-lbl">⚠ FAILLE TEMPORAIRE</div><code>log_bin_trust_function_creators = 1</code> est une permission temporaire requise uniquement pendant l'import du schéma SQL. Elle autorise la création de fonctions stockées sans vérifier l'option SUPER. Cette option DOIT être remise à 0 juste après l'import (étape suivante).</div>
+    <br>
+    <p style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:0.5rem;">Importez maintenant le schéma initial de Zabbix :</p>
+    <div class="terminal-block">
+      <div class="terminal-header"><div class="terminal-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green-dot"></span></div><div class="terminal-title">Import du schéma SQL</div><button class="copy-btn" onclick="copyCmd(this,'zcat /usr/share/zabbix/sql-scripts/mysql/server.sql.gz | mysql --default-character-set=utf8mb4 -uzabbix -p zabbix')">COPIER</button></div>
+      <div class="terminal-body">
+        <div class="cmd-line"><span class="prompt">#</span><span class="cmd">zcat /usr/share/zabbix/sql-scripts/mysql/server.sql.gz | mysql --default-character-set=utf8mb4 -u<span class="v-green">zabbix</span> -p <span class="v-blue">zabbix</span></span></div>
+        <div class="cmd-line" style="margin-top:0.5rem;"><span style="color:var(--text-muted);font-size:0.7rem;"># ⏳ Cette commande peut prendre 1-2 minutes, c'est normal</span></div>
+      </div>
+    </div>
+    <div class="terminal-block" style="margin-top:0.5rem;">
+      <div class="terminal-header"><div class="terminal-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green-dot"></span></div><div class="terminal-title">Désactiver log_bin_trust après import</div></div>
+      <div class="terminal-body">
+        <div class="cmd-line"><span class="prompt">#</span><span class="cmd">mysql -uroot -p <span class="v-yellow">password</span></span></div>
+        <div class="cmd-line"><span class="prompt">mysql></span><span class="cmd">set global log_bin_trust_function_creators = 0;</span></div>
+        <div class="cmd-line"><span class="prompt">mysql></span><span class="cmd">quit;</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E -->
+  <div class="step-block">
+    <div class="step-tag"><span class="stag-letter">E</span><span class="stag-name">Configurer le mot de passe DB dans Zabbix</span></div>
+    <div class="terminal-block">
+      <div class="terminal-header"><div class="terminal-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green-dot"></span></div><div class="terminal-title">Édition du fichier de config</div><button class="copy-btn" onclick="copyCmd(this,'nano /etc/zabbix/zabbix_server.conf')">COPIER</button></div>
+      <div class="terminal-body">
+        <div class="cmd-line"><span class="prompt">#</span><span class="cmd">nano /etc/zabbix/zabbix_server.conf</span></div>
+        <div class="cmd-line" style="margin-top:0.5rem;"><span style="color:var(--text-muted);"># Trouvez la ligne DBPassword et modifiez-la :</span></div>
+        <div class="cmd-line"><span style="color:var(--text-muted);">DBPassword=</span><span class="v-yellow">password</span></div>
+      </div>
+    </div>
+    <div class="hood-info"><div class="hood-label info-lbl">⬡ SOUS LE CAPOT</div>Le fichier <code>/etc/zabbix/zabbix_server.conf</code> est la configuration principale du serveur Zabbix. La directive <code>DBPassword</code> doit correspondre exactement au mot de passe que vous avez défini dans MySQL à l'étape D. C'est le lien entre Zabbix et MySQL.</div>
+  </div>
+
+  <!-- F -->
+  <div class="step-block">
+    <div class="step-tag"><span class="stag-letter">F</span><span class="stag-name">Démarrer les services</span></div>
+    <div class="terminal-block">
+      <div class="terminal-header"><div class="terminal-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green-dot"></span></div><div class="terminal-title">Activation des services</div><button class="copy-btn" onclick="copyCmd(this,'systemctl restart zabbix-server zabbix-agent apache2\nsystemctl enable zabbix-server zabbix-agent apache2')">COPIER</button></div>
+      <div class="terminal-body">
+        <div class="cmd-line"><span class="prompt">#</span><span class="cmd">systemctl restart <span class="v-orange">zabbix-server</span> <span class="v-green">zabbix-agent</span> <span class="v-blue">apache2</span></span></div>
+        <div class="cmd-line"><span class="prompt">#</span><span class="cmd">systemctl enable <span class="v-orange">zabbix-server</span> <span class="v-green">zabbix-agent</span> <span class="v-blue">apache2</span></span></div>
+        <div class="cmd-line" style="margin-top:0.5rem;"><span class="prompt">#</span><span class="cmd">systemctl status zabbix-server <span class="cmd-comment"># Vérifier que active (running) ✓</span></span></div>
+      </div>
+    </div>
+    <div class="hood-info tip"><div class="hood-label tip-lbl">✓ VÉRIFICATION</div><code>systemctl restart</code> démarre ou redémarre les services. <code>systemctl enable</code> les active au démarrage du système. Si vous voyez <span style="color:var(--accent-green)">active (running)</span> dans le status, tout est parfait.</div>
+  </div>
+
+  <!-- G -->
+  <div class="step-block">
+    <div class="step-tag"><span class="stag-letter">G</span><span class="stag-name">Ouvrir l'interface Web</span></div>
+    <div class="info-panel ok-panel">
+      <div class="ip-icon">🌐</div>
+      <div class="ip-content"><h4>Accéder à l'interface Zabbix</h4><p>Ouvrez votre navigateur et allez sur : <strong style="color:var(--accent-cyan)">http://[IP-de-votre-serveur]/zabbix</strong><br>Login par défaut : <span class="v-green">Admin</span> / Mot de passe : <span class="v-yellow">zabbix</span> (changez-le immédiatement !)</p></div>
+    </div>
+    <div class="terminal-block">
+      <div class="terminal-header"><div class="terminal-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green-dot"></span></div><div class="terminal-title">Vérification rapide</div></div>
+      <div class="terminal-body">
+        <div class="cmd-line"><span class="prompt">#</span><span class="cmd">curl -s http://localhost/zabbix | grep -i "zabbix" | head -3</span></div>
+        <div class="cmd-line" style="margin-top:0.3rem;"><span style="color:var(--accent-green);font-size:0.72rem;"># Si vous voyez du HTML Zabbix → Installation réussie !</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="checklist">
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c2"><div class="check-box"></div><div class="check-text">✅ Dépôt Zabbix installé (wget + dpkg + apt update)</div></div>
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c3"><div class="check-box"></div><div class="check-text">✅ Paquets Zabbix installés (apt install)</div></div>
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c4"><div class="check-box"></div><div class="check-text">✅ Base MySQL créée et schéma importé</div></div>
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c5"><div class="check-box"></div><div class="check-text">✅ DBPassword configuré dans zabbix_server.conf</div></div>
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c6"><div class="check-box"></div><div class="check-text">✅ Services démarrés et activés au boot</div></div>
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c7"><div class="check-box"></div><div class="check-text">✅ Interface web accessible sur http://[IP]/zabbix</div></div>
+  </div>
+</div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- MODULE 03: INTERFACE WEB -->
+<section id="interface">
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">MODULE 03</span><div class="section-line"></div>
+  </div>
+  <div class="section-title">🖥️ Votre Interface Zabbix Réelle</div>
+  <p class="section-subtitle">Voici exactement ce que vous voyez à l'écran — annotée et expliquée élément par élément.</p>
+
+  <!-- Screenshot -->
+  <div class="screenshot-container">
+    <div class="screenshot-bar">
+      <div class="sb-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green-dot"></span></div>
+      <div class="sb-url">http://localhost/zabbix/zabbix.php?action=dashboard.view</div>
+    </div>
+    <img class="screenshot-img" src="ZAB.png" alt="Interface Zabbix 7.4.8" style="max-height:500px;object-fit:contain;background:#0a1520;">
+  </div>
+
+  <div class="info-panel ok-panel" style="margin-bottom:2rem;">
+    <div class="ip-icon">✅</div>
+    <div class="ip-content">
+      <h4>Votre installation est parfaite !</h4>
+      <p>Sur votre capture : Zabbix 7.4.8 tourne sur localhost:10051 · 1 hôte actif · 357 modèles disponibles · 128 métriques collectées. Le serveur Zabbix lui-même est surveillé !</p>
+    </div>
+  </div>
+
+  <div class="grid-3" style="margin-bottom:2rem;">
+    <div class="iface-card">
+      <div class="iface-icon">📊</div>
+      <div class="iface-name">Tableaux de bord</div>
+      <div class="iface-desc">Vue centralisée avec widgets configurables. C'est votre page d'accueil SOC. Vous pouvez créer plusieurs dashboards thématiques.</div>
+    </div>
+    <div class="iface-card">
+      <div class="iface-icon">📡</div>
+      <div class="iface-name">Surveillance</div>
+      <div class="iface-desc">Le cœur opérationnel : Problèmes actifs, Carte réseau, Dernières données, Graphiques. Tout ce qui se passe en temps réel.</div>
+    </div>
+    <div class="iface-card">
+      <div class="iface-icon">🏥</div>
+      <div class="iface-name">Services</div>
+      <div class="iface-desc">Vue business des services critiques (DNS, Web, Mail...) avec SLA. Montre la santé globale de l'infrastructure.</div>
+    </div>
+    <div class="iface-card">
+      <div class="iface-icon">🗃️</div>
+      <div class="iface-name">Inventaire</div>
+      <div class="iface-desc">Liste complète du parc machines avec métadonnées (OS, localisation, contact). Auto-rempli par Zabbix Agent.</div>
+    </div>
+    <div class="iface-card">
+      <div class="iface-icon">📋</div>
+      <div class="iface-name">Rapports</div>
+      <div class="iface-desc">Disponibilité des hôtes, Top hosts, disponibilité des triggers. Exportable en PDF pour la direction.</div>
+    </div>
+    <div class="iface-card">
+      <div class="iface-icon">🗄️</div>
+      <div class="iface-name">Collecte de données</div>
+      <div class="iface-desc">Gestion des Hôtes, Groupes, Templates et Items. C'est ici qu'on définit CE qu'on surveille et COMMENT.</div>
+    </div>
+  </div>
+
+  <div class="section-title" style="font-size:1.1rem;margin-bottom:1.5rem;">🔍 Décryptage de votre Dashboard Global View</div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h4 style="color:var(--accent-cyan);font-size:0.78rem;margin-bottom:0.8rem;">📊 Widget "Top hosts by CPU"</h4>
+      <p style="font-size:0.73rem;color:var(--text-secondary);line-height:1.6;">
+        Sur votre écran : <strong style="color:var(--text-primary)">Zabbix server · 12.33% CPU · 394 process</strong><br>
+        Ce widget classe vos hôtes par consommation CPU. Pour l'instant, seul le serveur Zabbix lui-même est surveillé.
+        Dès qu'on ajoutera des hôtes, ils apparaîtront ici classés automatiquement.
+      </p>
+    </div>
+    <div class="card">
+      <h4 style="color:var(--accent-cyan);font-size:0.78rem;margin-bottom:0.8rem;">ℹ️ Widget "Information système"</h4>
+      <p style="font-size:0.73rem;color:var(--text-secondary);line-height:1.6;">
+        Votre état actuel :<br>
+        <span class="tag green">Serveur actif ✓</span> <span class="tag">v7.4.8</span> <span class="tag">1 hôte</span> <span class="tag">357 modèles</span> <span class="tag">128 éléments</span><br>
+        La donnée <span style="color:var(--accent-red)">11 non supportés</span> = éléments de monitoring désactivés ou incompatibles, c'est normal.
+      </p>
+    </div>
+    <div class="card">
+      <h4 style="color:var(--accent-cyan);font-size:0.78rem;margin-bottom:0.8rem;">🟢 Widget "Disponibilité de l'hôte"</h4>
+      <p style="font-size:0.73rem;color:var(--text-secondary);line-height:1.6;">
+        Barre verte = 1 hôte disponible. Vert = l'agent répond. Rouge = hôte injoignable. Jaune = inconnu (agent non installé). Vous verrez cette barre s'élargir au fur et à mesure que vous ajouterez des serveurs.
+      </p>
+    </div>
+    <div class="card">
+      <h4 style="color:var(--accent-cyan);font-size:0.78rem;margin-bottom:0.8rem;">🚨 Widget "Problems by severity"</h4>
+      <p style="font-size:0.73rem;color:var(--text-secondary);line-height:1.6;">
+        Vos niveaux d'alertes : <span class="tag red">CRITICAL</span> <span class="tag" style="color:var(--accent-orange);">HIGH</span> <span class="tag yellow">AVERAGE</span> <span class="tag">WARNING</span> <span class="tag">INFO</span>. 
+        Actuellement à 0 problèmes = tout va bien. Dès qu'un service tombe, un chiffre rouge apparaît ici.
+      </p>
+    </div>
+  </div>
+
+  <div class="checklist">
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c8"><div class="check-box"></div><div class="check-text">Je sais naviguer dans les 6 sections du menu Zabbix</div></div>
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c9"><div class="check-box"></div><div class="check-text">Je comprends les 4 widgets du Global View Dashboard</div></div>
+  </div>
+</div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- MODULE 04: CONFIGURATION -->
+<section id="config">
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">MODULE 04</span><div class="section-line"></div>
+  </div>
+  <div class="section-title">⚙️ Configuration : Ajouter vos Serveurs</div>
+  <p class="section-subtitle">Maintenant que Zabbix tourne, on va lui dire QUOI surveiller. Le processus est toujours le même : Installer l'agent → Ajouter l'hôte → Assigner un Template.</p>
+
+  <div class="info-panel">
+    <div class="ip-icon">📌</div>
+    <div class="ip-content">
+      <h4>Concept clé : Items, Triggers, Templates</h4>
+      <p><strong style="color:var(--text-primary)">Item</strong> = une métrique collectée (ex: état du service bind9). <strong style="color:var(--text-primary)">Trigger</strong> = condition d'alerte (ex: si bind9 stopped → CRITICAL). <strong style="color:var(--text-primary)">Template</strong> = ensemble d'Items + Triggers préfabriqués pour un type de serveur (Linux, DNS, Apache...). On utilise les templates pour aller vite.</p>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'tab-agent')">① Installer l'Agent</button>
+    <button class="tab-btn" onclick="switchTab(this,'tab-host')">② Ajouter un Hôte</button>
+    <button class="tab-btn" onclick="switchTab(this,'tab-template')">③ Choisir un Template</button>
+    <button class="tab-btn" onclick="switchTab(this,'tab-verify')">④ Vérifier</button>
+  </div>
+
+  <div id="tab-agent" class="tab-pane active">
+    <h4 style="color:var(--accent-cyan);font-size:0.82rem;margin-bottom:1rem;">Sur chaque serveur à surveiller, installez l'agent :</h4>
+    <div class="terminal-block">
+      <div class="terminal-header"><div class="terminal-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green-dot"></span></div><div class="terminal-title">Sur le serveur cible (ex: votre serveur DNS)</div><button class="copy-btn" onclick="copyCmd(this,'apt install zabbix-agent2\nnano /etc/zabbix/zabbix_agent2.conf')">COPIER</button></div>
+      <div class="terminal-body">
+        <div class="cmd-line"><span class="prompt">#</span><span class="cmd">apt install <span class="v-orange">zabbix-agent2</span></span></div>
+        <div class="cmd-line"><span class="prompt">#</span><span class="cmd">nano /etc/zabbix/zabbix_agent2.conf</span></div>
+        <div class="cmd-line" style="margin-top:0.5rem;"><span style="color:var(--text-muted);"># Dans le fichier, modifiez :</span></div>
+        <div class="cmd-line"><span style="color:var(--text-muted);">Server=</span><span class="v-yellow">192.168.X.X</span><span class="cmd-comment"> ← IP de votre serveur Zabbix</span></div>
+        <div class="cmd-line"><span style="color:var(--text-muted);">ServerActive=</span><span class="v-yellow">192.168.X.X</span></div>
+        <div class="cmd-line"><span style="color:var(--text-muted);">Hostname=</span><span class="v-green">srv-dns-01</span><span class="cmd-comment"> ← Nom unique de ce serveur</span></div>
+        <div class="cmd-line" style="margin-top:0.5rem;"><span class="prompt">#</span><span class="cmd">systemctl restart zabbix-agent2 && systemctl enable zabbix-agent2</span></div>
+      </div>
+    </div>
+    <div class="hood-info"><div class="hood-label info-lbl">⬡ SOUS LE CAPOT</div>L'agent zabbix-agent2 (nouvelle version) écoute sur le port <strong>10050</strong>. Le serveur Zabbix se connecte à cet agent pour collecter les métriques. Assurez-vous que le firewall autorise le port 10050 TCP entre le serveur Zabbix et l'hôte cible.</div>
+    <div class="terminal-block" style="margin-top:0.8rem;">
+      <div class="terminal-header"><div class="terminal-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green-dot"></span></div><div class="terminal-title">Ouvrir le port firewall si nécessaire</div><button class="copy-btn" onclick="copyCmd(this,'ufw allow 10050/tcp\nufw reload')">COPIER</button></div>
+      <div class="terminal-body">
+        <div class="cmd-line"><span class="prompt">#</span><span class="cmd">ufw allow 10050/tcp</span></div>
+        <div class="cmd-line"><span class="prompt">#</span><span class="cmd">ufw reload</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-host" class="tab-pane">
+    <h4 style="color:var(--accent-cyan);font-size:0.82rem;margin-bottom:1rem;">Dans l'interface Zabbix → Collecte de données → Hôtes → Créer un hôte</h4>
+    <div class="click-guide">
+      <div class="click-step">
+        <div class="click-content">
+          <div class="click-action">Aller dans Collecte de données → Hôtes</div>
+          <div class="click-detail">Dans le menu de gauche, cliquez sur <span class="click-highlight">Collecte de données</span>, puis sur <span class="click-highlight">Hôtes</span>. Vous verrez la liste de vos hôtes actuels (juste "Zabbix server" pour l'instant).</div>
+        </div>
+      </div>
+      <div class="click-step">
+        <div class="click-content">
+          <div class="click-action">Cliquer sur "Créer un hôte" (bouton bleu en haut à droite)</div>
+          <div class="click-detail">Un formulaire s'ouvre avec plusieurs onglets : <span class="click-highlight">Hôte</span>, <span class="click-highlight">Modèles</span>, <span class="click-highlight">Macros</span>, <span class="click-highlight">Inventaire</span>.</div>
+        </div>
+      </div>
+      <div class="click-step">
+        <div class="click-content">
+          <div class="click-action">Remplir l'onglet "Hôte"</div>
+          <div class="click-detail">
+            <div class="form-demo">
+              <label>Nom de l'hôte *</label>
+              <input type="text" value="srv-dns-01" readonly>
+              <div class="form-hint">⬡ Doit correspondre exactement au Hostname dans zabbix_agent2.conf</div>
+              <label>Nom visible</label>
+              <input type="text" value="Serveur DNS Principal" readonly>
+              <div class="form-hint">Nom affiché dans l'interface (peut être plus lisible)</div>
+              <label>Groupes d'hôtes *</label>
+              <input type="text" value="Linux servers" readonly>
+              <div class="form-hint">Créez un groupe "Serveurs DNS" ou utilisez "Linux servers"</div>
+              <label>Interface Agent</label>
+              <div class="field-group">
+                <input type="text" value="192.168.X.X" readonly style="flex:2">
+                <input type="text" value="10050" readonly style="flex:0.5;text-align:center;">
+              </div>
+              <div class="form-hint">IP du serveur cible + port 10050 (défaut agent)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-template" class="tab-pane">
+    <h4 style="color:var(--accent-cyan);font-size:0.82rem;margin-bottom:1rem;">Onglet "Modèles" — Assigner des templates de monitoring</h4>
+    <p style="font-size:0.75rem;color:var(--text-secondary);line-height:1.6;margin-bottom:1rem;">
+      Les templates contiennent déjà des centaines d'Items et Triggers préconfigurés. Pour un serveur Linux + DNS, utilisez ces templates :
+    </p>
+    <table>
+      <tr><th>Template</th><th>Surveille quoi ?</th><th>Quand l'utiliser ?</th></tr>
+      <tr><td style="color:var(--accent-cyan);">Linux by Zabbix agent</td><td>CPU, RAM, Disque, Réseau, Processus</td><td>Tout serveur Linux — toujours</td></tr>
+      <tr><td style="color:var(--accent-cyan);">BIND9 by Zabbix agent</td><td>Service bind9, requêtes DNS, zones</td><td>Serveur DNS avec BIND9</td></tr>
+      <tr><td style="color:var(--accent-cyan);">Apache by Zabbix agent</td><td>État Apache, requêtes/sec, erreurs</td><td>Serveur web Apache</td></tr>
+      <tr><td style="color:var(--accent-cyan);">MySQL by Zabbix agent</td><td>Connexions, queries, slow queries</td><td>Serveur de bases de données</td></tr>
+    </table>
+    <div class="hood-info tip" style="margin-top:1rem;"><div class="hood-label tip-lbl">✓ CONSEIL</div>Dans le champ "Lier les nouveaux modèles", tapez "Linux" et sélectionnez "Linux by Zabbix agent". Tapez "BIND" pour trouver le template DNS. Vous pouvez combiner plusieurs templates sur un même hôte.</div>
+  </div>
+
+  <div id="tab-verify" class="tab-pane">
+    <h4 style="color:var(--accent-cyan);font-size:0.82rem;margin-bottom:1rem;">Après avoir cliqué "Ajouter" — Comment vérifier que ça marche ?</h4>
+    <div class="alert-flow">
+      <div class="alert-flow-item">
+        <div class="aflow-num">1</div>
+        <div class="aflow-content"><h4>Vérifier le statut de l'hôte</h4><p>Collecte de données → Hôtes. La colonne "Disponibilité" doit passer au vert (ZBX) en quelques minutes. Si elle reste rouge/jaune → agent non joignable.</p></div>
+      </div>
+      <div class="aflow-connector"></div>
+      <div class="alert-flow-item">
+        <div class="aflow-num">2</div>
+        <div class="aflow-content"><h4>Vérifier les dernières données</h4><p>Surveillance → Dernières données → filtrez par votre hôte. Vous devez voir des métriques qui remontent (CPU%, mémoire libre, état des services...).</p></div>
+      </div>
+      <div class="aflow-connector"></div>
+      <div class="alert-flow-item">
+        <div class="aflow-num">3</div>
+        <div class="aflow-content"><h4>Vérifier les graphiques</h4><p>Cliquez sur le nom de l'hôte → Graphiques. Vous verrez l'évolution temporelle des métriques. Le CPU en temps réel devrait être visible immédiatement.</p></div>
+      </div>
+    </div>
+    <div class="terminal-block" style="margin-top:1rem;">
+      <div class="terminal-header"><div class="terminal-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green-dot"></span></div><div class="terminal-title">Test de connectivité depuis le serveur Zabbix</div></div>
+      <div class="terminal-body">
+        <div class="cmd-line"><span class="prompt">#</span><span class="cmd">zabbix_get -s <span class="v-yellow">192.168.X.X</span> -p 10050 -k "system.uptime"</span></div>
+        <div class="cmd-line" style="color:var(--accent-green);font-size:0.72rem;margin-left:1rem;">86400 ← Réponse = agent joignable ✓</div>
+        <div class="cmd-line" style="margin-top:0.3rem;"><span class="prompt">#</span><span class="cmd">zabbix_get -s <span class="v-yellow">192.168.X.X</span> -p 10050 -k "net.tcp.service[dns,,53]"</span></div>
+        <div class="cmd-line" style="color:var(--accent-green);font-size:0.72rem;margin-left:1rem;">1 = service DNS actif · 0 = service DNS arrêté</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="checklist" style="margin-top:2rem;">
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c10"><div class="check-box"></div><div class="check-text">Agent Zabbix installé et configuré sur le serveur cible</div></div>
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c11"><div class="check-box"></div><div class="check-text">Hôte créé dans l'interface avec le bon hostname et IP</div></div>
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c12"><div class="check-box"></div><div class="check-text">Template Linux (et BIND9 si DNS) assigné à l'hôte</div></div>
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c13"><div class="check-box"></div><div class="check-text">Hôte visible en vert dans Collecte de données → Hôtes</div></div>
+  </div>
+</div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- MODULE 05: ALERTES -->
+<section id="alerts">
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">MODULE 05</span><div class="section-line"></div>
+  </div>
+  <div class="section-title">🚨 Gestion des Alertes</div>
+  <p class="section-subtitle">Une alerte Zabbix = un Trigger déclenché. Apprenez à les lire, les analyser et les traiter. C'est le travail quotidien d'un analyste SOC.</p>
+
+  <div class="key-concept">
+    <h4>💡 Cycle de vie d'une alerte Zabbix</h4>
+    <p>1. Un <strong>Item</strong> collecte une valeur → 2. Le <strong>Trigger</strong> compare à un seuil → 3. Si seuil dépassé : <strong>Problème créé</strong> → 4. Une <strong>Action</strong> envoie une notification → 5. Vous traitez l'incident → 6. Le problème se <strong>résout</strong> (auto ou manuel)</p>
+  </div>
+
+  <div class="section-title" style="font-size:1rem;margin-bottom:1rem;">📋 Où voir les alertes actives ?</div>
+  <div class="click-guide">
+    <div class="click-step">
+      <div class="click-content">
+        <div class="click-action">Surveillance → Problèmes</div>
+        <div class="click-detail">Page principale pour les SOC analysts. Liste tous les problèmes actifs classés par sévérité. Filtrez par groupe, hôte, ou sévérité. Les colonnes importantes : <span class="click-highlight">Heure</span> (quand ça a commencé) · <span class="click-highlight">Sévérité</span> · <span class="click-highlight">Description</span> · <span class="click-highlight">Durée</span> · <span class="click-highlight">Acquittement</span>.</div>
+      </div>
+    </div>
+    <div class="click-step">
+      <div class="click-content">
+        <div class="click-action">Cliquer sur le nom du problème</div>
+        <div class="click-detail">Ouvre le détail : valeur déclenchante, expression du trigger, historique des changements d'état. Vous voyez exactement QUELLE valeur a déclenché l'alerte et à quelle heure.</div>
+      </div>
+    </div>
+    <div class="click-step">
+      <div class="click-content">
+        <div class="click-action">Acquitter le problème</div>
+        <div class="click-detail">Cliquez sur <span class="click-highlight">Acquitter</span>. Remplissez un message d'action (ex: "Investigation en cours - VM01"). L'acquittement ne résout pas le problème, il indique qu'un humain est au courant. Le problème disparaît automatiquement quand Zabbix détecte que la condition est résolue.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title" style="font-size:1rem;margin:2rem 0 1rem;">📊 Tableau des niveaux de sévérité</div>
+  <table>
+    <tr><th>Niveau</th><th>Couleur</th><th>Signification</th><th>Action requise</th></tr>
+    <tr><td class="sev-critical">CRITICAL</td><td>🔴 Rouge</td><td>Service complètement indisponible</td><td>Intervention immédiate requise</td></tr>
+    <tr><td class="sev-high">HIGH</td><td>🟠 Orange</td><td>Dégradation sévère / risque perte données</td><td>Intervention dans l'heure</td></tr>
+    <tr><td class="sev-medium">AVERAGE</td><td>🟡 Jaune</td><td>Anomalie significative (CPU > 90%...)</td><td>Investigation dans la journée</td></tr>
+    <tr><td>WARNING</td><td>🟣 Violet</td><td>Avertissement préventif</td><td>Surveillance renforcée</td></tr>
+    <tr><td class="sev-info">INFORMATION</td><td>🔵 Bleu</td><td>Changement d'état informatif</td><td>Aucune action immédiate</td></tr>
+  </table>
+
+  <div class="section-title" style="font-size:1rem;margin:2rem 0 1rem;">🔔 Configurer les Notifications Email</div>
+  <div class="click-guide">
+    <div class="click-step">
+      <div class="click-content">
+        <div class="click-action">Alertes → Types de médias → Email</div>
+        <div class="click-detail">Cliquez sur <span class="click-highlight">Email</span>. Configurez le serveur SMTP : Hôte SMTP = smtp.votre-domaine.com · Port = 587 · Sécurité = STARTTLS · E-mail From = zabbix@votre-domaine.com.</div>
+      </div>
+    </div>
+    <div class="click-step">
+      <div class="click-content">
+        <div class="click-action">Utilisateurs → Admin → Types de médias</div>
+        <div class="click-detail">Dans le profil de l'Admin, allez dans l'onglet <span class="click-highlight">Types de médias</span> → Ajouter → Email → entrez votre adresse email. Définissez les sévérités pour lesquelles vous recevrez des notifications (recommandé : Warning → Disaster).</div>
+      </div>
+    </div>
+    <div class="click-step">
+      <div class="click-content">
+        <div class="click-action">Alertes → Actions → Trigger actions</div>
+        <div class="click-detail">Vérifiez que l'action "Report problems to Zabbix administrators" est activée (état = Activé). Cette action par défaut envoie une notification email à tous les admins quand un trigger se déclenche.</div>
+      </div>
+    </div>
+    <div class="click-step">
+      <div class="click-content">
+        <div class="click-action">Tester la notification</div>
+        <div class="click-detail">Types de médias → Email → cliquez sur <span class="click-highlight">Tester</span>. Entrez votre email et cliquez Envoyer. Si vous recevez l'email → configuration correcte ✓</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="checklist">
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c14"><div class="check-box"></div><div class="check-text">Je sais consulter les problèmes actifs (Surveillance → Problèmes)</div></div>
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c15"><div class="check-box"></div><div class="check-text">Je comprends les 5 niveaux de sévérité Zabbix</div></div>
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c16"><div class="check-box"></div><div class="check-text">Notifications email configurées et testées</div></div>
+  </div>
+</div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- MODULE 06: TP DNS -->
+<section id="dns-tp">
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">MODULE 06</span><div class="section-line"></div>
+  </div>
+  <div class="section-title">🔬 TP : Superviser un Serveur DNS avec BIND9</div>
+  <p class="section-subtitle">Application concrète : Configurer Zabbix pour surveiller votre serveur DNS, simuler une panne, et observer la détection automatique.</p>
+
+  <div class="dns-scenario">
+    <div class="dns-badge">🎯 OBJECTIF DU TP</div>
+    <p style="font-size:0.82rem;color:var(--text-secondary);line-height:1.8;">
+      Votre infrastructure : Un serveur Ubuntu avec BIND9 (DNS). Il faut que Zabbix détecte automatiquement si :<br>
+      • Le service <strong style="color:var(--accent-orange)">bind9</strong> s'arrête<br>
+      • Le port <strong style="color:var(--accent-orange)">53 TCP/UDP</strong> devient inaccessible<br>
+      • Le serveur DNS ne répond plus aux requêtes<br>
+      Et qu'une alerte CRITICAL soit envoyée immédiatement.
+    </p>
+  </div>
+
+  <div class="section-title" style="font-size:1rem;margin-bottom:1rem;">ÉTAPE 1 — Installer l'agent sur le serveur DNS</div>
+  <div class="terminal-block">
+    <div class="terminal-header"><div class="terminal-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green-dot"></span></div><div class="terminal-title">Sur votre serveur DNS (Ubuntu)</div><button class="copy-btn" onclick="copyCmd(this,'apt install zabbix-agent2\nnano /etc/zabbix/zabbix_agent2.conf')">COPIER</button></div>
+    <div class="terminal-body">
+      <div class="cmd-line"><span class="prompt">#</span><span class="cmd">apt install zabbix-agent2</span></div>
+      <div class="cmd-line"><span class="prompt">#</span><span class="cmd">nano /etc/zabbix/zabbix_agent2.conf</span></div>
+      <div class="cmd-line" style="margin-top:0.5rem;"><span style="color:var(--text-muted);">Server=<span class="v-yellow">192.168.1.50</span></span><span class="cmd-comment"> ← IP serveur Zabbix</span></div>
+      <div class="cmd-line"><span style="color:var(--text-muted);">ServerActive=<span class="v-yellow">192.168.1.50</span></span></div>
+      <div class="cmd-line"><span style="color:var(--text-muted);">Hostname=<span class="v-green">srv-dns-01</span></span></div>
+      <div class="cmd-line" style="margin-top:0.5rem;"><span class="prompt">#</span><span class="cmd">systemctl restart zabbix-agent2 && systemctl enable zabbix-agent2</span></div>
+    </div>
+  </div>
+
+  <div class="section-title" style="font-size:1rem;margin:1.5rem 0 1rem;">ÉTAPE 2 — Créer l'hôte DNS dans Zabbix</div>
+  <div class="click-guide">
+    <div class="click-step">
+      <div class="click-content">
+        <div class="click-action">Collecte de données → Hôtes → Créer un hôte</div>
+        <div class="click-detail">
+          <div class="form-demo" style="max-width:500px;">
+            <label>Nom de l'hôte</label><input type="text" value="srv-dns-01" readonly>
+            <label>Nom visible</label><input type="text" value="Serveur DNS BIND9" readonly>
+            <label>Groupes</label><input type="text" value="Linux servers" readonly>
+            <label>Interface - IP</label><input type="text" value="192.168.1.X (IP DNS)" readonly>
+            <label>Port</label><input type="text" value="10050" readonly>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="click-step">
+      <div class="click-content">
+        <div class="click-action">Onglet "Modèles" → Ajouter ces 2 templates</div>
+        <div class="click-detail">
+          <span class="tag green">Linux by Zabbix agent</span> — surveille CPU, RAM, disque, processus<br><br>
+          <span class="tag green">BIND by Zabbix agent</span> — surveille le service BIND9, les requêtes DNS, les zones<br><br>
+          <strong style="color:var(--accent-yellow);">⚠ Si le template BIND n'est pas disponible :</strong> Allez dans Administration → Intégrations → Télécharger les templates depuis Zabbix Share.
+        </div>
+      </div>
+    </div>
+    <div class="click-step">
+      <div class="click-content">
+        <div class="click-action">Cliquer "Ajouter" et attendre 1-2 minutes</div>
+        <div class="click-detail">L'hôte apparaît dans la liste. La bulle ZBX passe au vert quand l'agent répond. Vérifiez dans Surveillance → Dernières données → filtrez par "srv-dns-01".</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title" style="font-size:1rem;margin:1.5rem 0 1rem;">ÉTAPE 3 — Créer un Trigger DNS personnalisé (si pas dans le template)</div>
+  <div class="click-guide">
+    <div class="click-step">
+      <div class="click-content">
+        <div class="click-action">Collecte de données → Hôtes → srv-dns-01 → Déclencheurs → Créer</div>
+        <div class="click-detail">
+          <div class="form-demo" style="max-width:500px;">
+            <label>Nom</label><input type="text" value="Service BIND9 arrêté sur {HOST.NAME}" readonly>
+            <label>Sévérité</label><select><option>CRITICAL</option></select>
+            <label>Expression</label><input type="text" value="last(/srv-dns-01/net.tcp.service[dns,,53])=0" readonly>
+            <div class="form-hint">⬡ Cette expression vérifie si le port 53 TCP ne répond pas (= DNS arrêté)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title" style="font-size:1rem;margin:1.5rem 0 1rem;">ÉTAPE 4 — Simulation : Provoquer une panne DNS</div>
+  <div class="grid-2">
+    <div>
+      <p style="font-size:0.75rem;color:var(--text-secondary);margin-bottom:0.8rem;">Exécutez sur le serveur DNS :</p>
+      <div class="terminal-block">
+        <div class="terminal-header"><div class="terminal-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green-dot"></span></div><div class="terminal-title">Simulation panne DNS</div></div>
+        <div class="terminal-body" id="sim-terminal-dns">
+          <div class="cmd-line"><span class="prompt">root@srv-dns-01:~#</span></div>
+          <div class="cmd-line"><span class="prompt">root@srv-dns-01:~#</span><span class="cmd"> _</span></div>
+        </div>
+      </div>
+      <div class="sim-btns">
+        <button class="sim-btn" id="dns-fail-btn" onclick="simulateDNSFail()">⚡ SIMULER : systemctl stop bind9</button>
+        <button class="restore-btn" id="dns-restore-btn" onclick="restoreDNS()">✓ RESTAURER : systemctl start bind9</button>
+      </div>
+    </div>
+    <div>
+      <p style="font-size:0.75rem;color:var(--text-secondary);margin-bottom:0.8rem;">Dashboard Zabbix — Surveillance → Problèmes :</p>
+      <div class="dash-widget">
+        <div class="dash-widget-title" id="dns-dash-title">● AUCUN PROBLÈME ACTIF</div>
+        <div class="prob-item" id="dns-prob-ok" style="background:rgba(0,255,136,0.05);border-color:rgba(0,255,136,0.2);">
+          <span class="sev-badge sev-ok">OK</span>
+          <span style="color:var(--text-secondary);font-size:0.72rem;">srv-dns-01 · bind9 · Port 53 — Tous systèmes opérationnels</span>
+        </div>
+        <div class="prob-item" id="dns-prob-crit" style="display:none;">
+          <span class="sev-badge sev-crit alert-blink">CRITICAL</span>
+          <span style="color:var(--accent-red);font-size:0.72rem;" id="dns-crit-msg">srv-dns-01 · Service BIND9 arrêté · Port 53 inaccessible</span>
+        </div>
+        <div style="margin-top:0.8rem;padding:0.8rem;background:rgba(0,0,0,0.3);border-radius:4px;font-size:0.7rem;color:var(--text-secondary);" id="dns-detail-box">
+          <strong style="color:var(--accent-cyan);">💡 Comment Zabbix détecte :</strong><br>
+          Item : net.tcp.service[dns,,53] → vérifie le port 53 toutes les 30s<br>
+          Trigger : si valeur = 0 (port fermé) → PROBLÈME CRITICAL créé<br>
+          Action : email envoyé à l'équipe SOC automatiquement
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title" style="font-size:1rem;margin:1.5rem 0 1rem;">ÉTAPE 5 — Procédure de réponse à l'incident DNS</div>
+  <div class="alert-flow">
+    <div class="alert-flow-item">
+      <div class="aflow-num">1</div>
+      <div class="aflow-content">
+        <h4>🔍 Confirmer l'alerte dans Zabbix</h4>
+        <p>Surveillance → Problèmes → Vérifier "Service BIND9 arrêté". Notez l'heure de début. Acquittez avec le message "Investigation en cours".</p>
+      </div>
+    </div>
+    <div class="aflow-connector"></div>
+    <div class="alert-flow-item">
+      <div class="aflow-num">2</div>
+      <div class="aflow-content">
+        <h4>🔗 Se connecter au serveur DNS</h4>
+        <div class="terminal-block" style="margin-top:0.5rem;">
+          <div class="terminal-body" style="padding:0.8rem;">
+            <div class="cmd-line"><span class="prompt">$</span><span class="cmd">ssh admin@<span class="v-yellow">192.168.1.X</span></span></div>
+            <div class="cmd-line"><span class="prompt">#</span><span class="cmd">systemctl status bind9</span><span class="cmd-comment"> ← État du service</span></div>
+            <div class="cmd-line"><span class="prompt">#</span><span class="cmd">journalctl -u bind9 --since "10 minutes ago"</span><span class="cmd-comment"> ← Logs</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="aflow-connector"></div>
+    <div class="alert-flow-item">
+      <div class="aflow-num">3</div>
+      <div class="aflow-content">
+        <h4>🔧 Redémarrer le service</h4>
+        <div class="terminal-block" style="margin-top:0.5rem;">
+          <div class="terminal-body" style="padding:0.8rem;">
+            <div class="cmd-line"><span class="prompt">#</span><span class="cmd">systemctl start bind9</span></div>
+            <div class="cmd-line"><span class="prompt">#</span><span class="cmd">systemctl status bind9</span><span class="cmd-comment"> ← Vérifier active (running)</span></div>
+            <div class="cmd-line"><span class="prompt">#</span><span class="cmd">dig @localhost google.com</span><span class="cmd-comment"> ← Tester la résolution DNS</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="aflow-connector"></div>
+    <div class="alert-flow-item">
+      <div class="aflow-num">4</div>
+      <div class="aflow-content">
+        <h4>✅ Confirmer la résolution dans Zabbix</h4>
+        <p>Dans Surveillance → Problèmes, le problème doit disparaître automatiquement (en 30-60s). Vérifiez dans l'historique des événements que le problème est marqué "Résolu". Documentez la cause dans l'acquittement.</p>
+      </div>
+    </div>
+    <div class="aflow-connector"></div>
+    <div class="alert-flow-item">
+      <div class="aflow-num">5</div>
+      <div class="aflow-content">
+        <h4>📝 Post-mortem</h4>
+        <p>Rapports → Disponibilité → Filtrez par srv-dns-01. Documentez : durée de la panne, cause racine, action corrective, et mesures préventives (ex: activer bind9 au démarrage avec <code>systemctl enable bind9</code>).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="checklist">
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c17"><div class="check-box"></div><div class="check-text">Agent installé et configuré sur le serveur DNS</div></div>
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c18"><div class="check-box"></div><div class="check-text">Hôte srv-dns-01 créé avec templates Linux + BIND9</div></div>
+    <div class="check-item" onclick="toggleCheck(this)" data-id="c19"><div class="check-box"></div><div class="check-text">Trigger CRITICAL configuré pour le service bind9/port 53</div></div>
+  </div>
+</div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- MODULE 07: TROUBLESHOOTING -->
+<section id="troubleshoot">
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">MODULE 07</span><div class="section-line"></div>
+  </div>
+  <div class="section-title">🔧 Dépannage — Erreurs Fréquentes</div>
+  <p class="section-subtitle">Les problèmes les plus courants et leurs solutions.</p>
+
+  <table>
+    <tr><th>Symptôme</th><th>Cause probable</th><th>Solution</th></tr>
+    <tr class="trouble-row">
+      <td>Hôte en rouge (ZBX rouge)</td>
+      <td>Port 10050 bloqué ou agent non démarré</td>
+      <td>ufw allow 10050/tcp · systemctl restart zabbix-agent2</td>
+    </tr>
+    <tr class="trouble-row">
+      <td>Zabbix server ne démarre pas</td>
+      <td>Mauvais mot de passe DB dans zabbix_server.conf</td>
+      <td>Vérifier DBPassword= correspond au mdp MySQL · systemctl restart zabbix-server</td>
+    </tr>
+    <tr class="trouble-row">
+      <td>Interface web inaccessible</td>
+      <td>Apache non démarré ou PHP manquant</td>
+      <td>systemctl restart apache2 · apt install php-mbstring php-gd</td>
+    </tr>
+    <tr class="trouble-row">
+      <td>Items "non supportés"</td>
+      <td>Template incompatible ou clé item erronée</td>
+      <td>Vérifier la version de l'agent · Utiliser zabbix-agent2 au lieu de zabbix-agent</td>
+    </tr>
+    <tr class="trouble-row">
+      <td>Pas de notifications email</td>
+      <td>SMTP mal configuré ou type de média non assigné à l'utilisateur</td>
+      <td>Tester SMTP dans Types de médias · Vérifier Utilisateurs → Admin → Types de médias</td>
+    </tr>
+    <tr class="trouble-row">
+      <td>Import SQL échoue</td>
+      <td>log_bin_trust_function_creators pas activé</td>
+      <td>mysql> set global log_bin_trust_function_creators = 1; puis relancer l'import</td>
+    </tr>
+    <tr class="trouble-row">
+      <td>Hostname mismatch</td>
+      <td>Hostname dans agent ≠ Nom hôte dans Zabbix</td>
+      <td>Vérifier Hostname= dans zabbix_agent2.conf = nom exact dans l'interface Zabbix</td>
+    </tr>
+    <tr class="trouble-row">
+      <td>Trigger ne se déclenche pas</td>
+      <td>Trigger désactivé ou expression incorrecte</td>
+      <td>Collecte → Hôtes → Déclencheurs → Vérifier état "Activé" et tester l'expression</td>
+    </tr>
+  </table>
+
+  <div class="section-title" style="font-size:1rem;margin:2rem 0 1rem;">🔍 Commandes de diagnostic rapide</div>
+  <div class="terminal-block">
+    <div class="terminal-header"><div class="terminal-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green-dot"></span></div><div class="terminal-title">Diagnostic Zabbix — Boîte à outils</div></div>
+    <div class="terminal-body">
+      <div class="cmd-line"><span style="color:var(--text-muted);"># ── VÉRIFIER LES LOGS ──────────────────────────────────</span></div>
+      <div class="cmd-line"><span class="prompt">#</span><span class="cmd">tail -100 /var/log/zabbix/zabbix_server.log</span></div>
+      <div class="cmd-line"><span class="prompt">#</span><span class="cmd">tail -100 /var/log/zabbix/zabbix_agentd.log</span></div>
+      <div class="cmd-line" style="margin-top:0.5rem;"><span style="color:var(--text-muted);"># ── STATUTS SERVICES ───────────────────────────────────</span></div>
+      <div class="cmd-line"><span class="prompt">#</span><span class="cmd">systemctl status zabbix-server zabbix-agent2 apache2 mysql</span></div>
+      <div class="cmd-line" style="margin-top:0.5rem;"><span style="color:var(--text-muted);"># ── TESTER CONNEXION AGENT ─────────────────────────────</span></div>
+      <div class="cmd-line"><span class="prompt">#</span><span class="cmd">zabbix_get -s <span class="v-yellow">IP_HOTE</span> -p 10050 -k "agent.ping"</span></div>
+      <div class="cmd-line"><span class="prompt">#</span><span class="cmd">nc -zv <span class="v-yellow">IP_HOTE</span> 10050</span><span class="cmd-comment"> ← Port ouvert ?</span></div>
+      <div class="cmd-line" style="margin-top:0.5rem;"><span style="color:var(--text-muted);"># ── TESTER SERVICE DNS ─────────────────────────────────</span></div>
+      <div class="cmd-line"><span class="prompt">#</span><span class="cmd">dig @<span class="v-yellow">IP_DNS</span> google.com</span><span class="cmd-comment"> ← DNS répond ?</span></div>
+      <div class="cmd-line"><span class="prompt">#</span><span class="cmd">nc -zuv <span class="v-yellow">IP_DNS</span> 53</span><span class="cmd-comment"> ← Port 53 UDP ouvert ?</span></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<div style="height:4rem;"></div>
+
+<script>
+// ── PROGRESS & CHECKS ──────────────────────────────────────────────────────────
+const TOTAL = 20;
+let checks = JSON.parse(localStorage.getItem('zabbix-checks') || '{}');
+
+function toggleCheck(el) {
+  const id = el.dataset.id;
+  checks[id] = !checks[id];
+  if (checks[id]) el.classList.add('checked'); else el.classList.remove('checked');
+  localStorage.setItem('zabbix-checks', JSON.stringify(checks));
+  updateProgress();
+}
+
+function updateProgress() {
+  const done = Object.values(checks).filter(Boolean).length;
+  const pct = Math.round((done / TOTAL) * 100);
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = done + ' / ' + TOTAL + ' complétés';
+}
+
+function restoreChecks() {
+  document.querySelectorAll('.check-item').forEach(el => {
+    if (checks[el.dataset.id]) el.classList.add('checked');
+  });
+  updateProgress();
+}
+
+// ── COPY BUTTONS ──────────────────────────────────────────────────────────────
+function copyCmd(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ COPIÉ';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'COPIER'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// ── TABS ──────────────────────────────────────────────────────────────────────
+function switchTab(btn, paneId) {
+  btn.closest('.section').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.closest('.section').querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(paneId).classList.add('active');
+}
+
+// ── NAV HIGHLIGHT ─────────────────────────────────────────────────────────────
+const navSteps = document.querySelectorAll('.nav-step');
+const sections = ['scenario','install','interface','config','alerts','dns-tp','troubleshoot'];
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.getBoundingClientRect().top < 120) current = id;
+  });
+  navSteps.forEach(s => {
+    s.classList.toggle('active', s.dataset.section === current);
+    s.classList.toggle('done', checks['check-' + s.dataset.section] || false);
+  });
+});
+
+// ── DNS SIMULATION ────────────────────────────────────────────────────────────
+let dnsFailActive = false;
+
+function simulateDNSFail() {
+  if (dnsFailActive) return;
+  dnsFailActive = true;
+  const btn = document.getElementById('dns-fail-btn');
+  const restoreBtn = document.getElementById('dns-restore-btn');
+  const term = document.getElementById('sim-terminal-dns');
+  const probOk = document.getElementById('dns-prob-ok');
+  const probCrit = document.getElementById('dns-prob-crit');
+  const dashTitle = document.getElementById('dns-dash-title');
+  const detailBox = document.getElementById('dns-detail-box');
+
+  btn.textContent = '⏳ Exécution...';
+  btn.disabled = true;
+
+  term.innerHTML = `
+    <div class="cmd-line"><span class="prompt">root@srv-dns-01:~#</span><span class="cmd"> systemctl stop bind9</span></div>
+    <div class="sim-output" style="margin-left:1rem;font-size:0.72rem;">Stopping bind9.service...</div>
+  `;
+
+  setTimeout(() => {
+    term.innerHTML += `
+      <div class="sim-output ok" style="margin-left:1rem;font-size:0.72rem;">Stopped bind9.service ✓</div>
+      <div class="cmd-line" style="margin-top:0.5rem;"><span class="prompt">root@srv-dns-01:~#</span><span class="cmd"> systemctl status bind9</span></div>
+      <div class="sim-output err" style="margin-left:1rem;font-size:0.72rem;">● bind9.service - BIND Domain Name Server<br>&nbsp;&nbsp;&nbsp;Active: <span class="err">inactive (dead)</span></div>
+    `;
+  }, 1000);
+
+  setTimeout(() => {
+    term.innerHTML += `
+      <div class="sim-output warn" style="margin-top:0.5rem;margin-left:1rem;font-size:0.72rem;">⏰ Zabbix vérifie le port 53 toutes les 30s...</div>
+      <div class="sim-output warn" style="margin-left:1rem;font-size:0.72rem;">🔍 net.tcp.service[dns,,53] → 0 (port fermé)</div>
+      <div class="sim-output err" style="margin-left:1rem;font-size:0.72rem;">🚨 TRIGGER DÉCLENCHÉ : "Service BIND9 arrêté"</div>
+    `;
+    dashTitle.textContent = '🚨 PROBLÈME ACTIF — CRITICAL';
+    dashTitle.style.color = 'var(--accent-red)';
+    probOk.style.display = 'none';
+    probCrit.style.display = 'flex';
+    detailBox.innerHTML = `<strong style="color:var(--accent-red);">🚨 ALERTE DÉCLENCHÉE</strong><br>
+      Trigger : "Service BIND9 arrêté sur srv-dns-01"<br>
+      Sévérité : CRITICAL<br>
+      Début : ${new Date().toLocaleTimeString('fr-FR')}<br>
+      Email envoyé à l'équipe SOC ✓<br>
+      Ticket #INC-${Math.floor(Math.random()*9000+1000)} créé`;
+    detailBox.style.borderLeft = '2px solid var(--accent-red)';
+    detailBox.style.background = 'rgba(255,51,102,0.05)';
+    restoreBtn.style.display = 'inline-flex';
+    btn.textContent = '⚡ Panne active — DNS hors service';
+  }, 3500);
+}
+
+function restoreDNS() {
+  const restoreBtn = document.getElementById('dns-restore-btn');
+  const btn = document.getElementById('dns-fail-btn');
+  const term = document.getElementById('sim-terminal-dns');
+  const probOk = document.getElementById('dns-prob-ok');
+  const probCrit = document.getElementById('dns-prob-crit');
+  const dashTitle = document.getElementById('dns-dash-title');
+  const detailBox = document.getElementById('dns-detail-box');
+
+  restoreBtn.textContent = '⏳ Résolution...';
+  restoreBtn.disabled = true;
+
+  term.innerHTML += `
+    <div class="cmd-line" style="margin-top:0.5rem;"><span class="prompt">root@srv-dns-01:~#</span><span class="cmd"> systemctl start bind9</span></div>
+    <div class="sim-output ok" style="margin-left:1rem;font-size:0.72rem;">Started bind9.service ✓</div>
+  `;
+
+  setTimeout(() => {
+    probCrit.style.display = 'none';
+    probOk.style.display = 'flex';
+    dashTitle.textContent = '● AUCUN PROBLÈME ACTIF';
+    dashTitle.style.color = '';
+    detailBox.innerHTML = `<strong style="color:var(--accent-green);">✓ PROBLÈME RÉSOLU AUTOMATIQUEMENT</strong><br>
+      Zabbix a détecté que le port 53 répond de nouveau.<br>
+      Durée de l'incident : ~30 secondes (simulation)<br>
+      <br><strong style="color:var(--accent-cyan);">💡 Rapport post-incident :</strong><br>
+      → Rapports → Disponibilité → srv-dns-01 pour voir l'uptime`;
+    detailBox.style.borderLeft = '2px solid var(--accent-green)';
+    detailBox.style.background = 'rgba(0,255,136,0.04)';
+    btn.textContent = '⚡ SIMULER : systemctl stop bind9';
+    btn.disabled = false;
+    restoreBtn.style.display = 'none';
+    restoreBtn.disabled = false;
+    restoreBtn.textContent = '✓ RESTAURER : systemctl start bind9';
+    dnsFailActive = false;
+  }, 2500);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+restoreChecks();
+</script>
+</body>
+</html>
